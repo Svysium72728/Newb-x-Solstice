@@ -503,6 +503,7 @@ void main() {
   float waterPat = 0.0;
   float dbgCloud = 0.0;
   float dbgShaft = 0.0;
+  float dbgLum = dot(diffuse.rgb, vec3(0.2126, 0.7152, 0.0722));
   #if defined(TRANSPARENT) && !(defined(SEASONS) || defined(RENDER_AS_BILLBOARDS))
     if (v_extra.b > 0.9) {
       #ifdef NL_REIMAGINED
@@ -814,7 +815,9 @@ void main() {
     if (v_extra.b > 0.9) {
       bool dbgFlat = abs(dFdy(v_extra.g)) < 0.0002;
       bool dbgChk = mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0;
-      vec3 dbgCol = vec3(dbgCloud, dbgShaft, clamp(0.35 + 0.25*waterPat, 0.0, 1.0));
+      bool dbgLeft = gl_FragCoord.x < u_viewRect.z*0.5;
+      float dbgB = dbgLeft ? clamp(0.35 + 0.25*waterPat, 0.0, 1.0) : clamp(dbgLum*2.0, 0.0, 1.0);
+      vec3 dbgCol = vec3(dbgCloud, dbgShaft, dbgB);
       diffuse = vec4((dbgFlat || dbgChk) ? dbgCol : vec3_splat(0.0), 1.0);
     }
   #endif
