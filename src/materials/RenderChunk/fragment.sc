@@ -3,6 +3,8 @@ $input v_color0, v_color1, v_fog, v_refl, v_texcoord0, v_lightmapUV, v_extra, v_
 #include <bgfx_shader.sh>
 #include <newb/main.sh>
 
+//#define NL_DEBUG_WATER 1
+
 uniform vec4 ViewPositionAndTime;
 uniform vec4 FogAndDistanceControl;
 uniform vec4 FogColor;
@@ -499,6 +501,8 @@ void main() {
   diffuse.rgb *= diffuse.rgb;
 
   float waterPat = 0.0;
+  float dbgCloud = 0.0;
+  float dbgShaft = 0.0;
   #if defined(TRANSPARENT) && !(defined(SEASONS) || defined(RENDER_AS_BILLBOARDS))
     if (v_extra.b > 0.9) {
       #ifdef NL_REIMAGINED
@@ -548,6 +552,7 @@ void main() {
         float cj = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         vec4 ck = nlSkyCloudReflection(rk, wpk - ViewPositionAndTime.xyz, skyk, env, ViewPositionAndTime.w, cj);
         float mk = smoothstep(0.7, 0.95, v_lightmapUV.y);
+        dbgCloud = ck.a*mk;
         diffuse.rgb = diffuse.rgb*(1.0 - ck.a*mk) + ck.rgb*mk;
       }
     }
@@ -747,6 +752,7 @@ void main() {
       highp vec3 wpq = vec3(v_causticData.x - CameraPosition.x, v_extra.g, v_causticData.y - CameraPosition.z);
       vec3 dlq = vec3(-wpq.x, wpq.y, -wpq.z)*inversesqrt(max(dot(wpq, wpq), 0.000001));
       float shaftV = nlSunShafts(dlq, env.sunDir, ViewPositionAndTime.w);
+      dbgShaft = shaftV*v_position.x;
       diffuse.rgb *= 1.0 - clamp(NL_SUN_SHAFTS_DARKEN*shaftV*v_position.x, 0.0, 0.9);
       diffuse.rgb += NL_SUN_SHAFTS_COL*shaftV*v_position.x;
     }
@@ -803,6 +809,26 @@ void main() {
   #endif
 
   diffuse.rgb = colorCorrection(diffuse.rgb);
+
+  #ifdef NL_DEBUG_WATER
+    if (v_extra.b > 0.9) {
+      #if NL_DEBUG_WATER == 1
+        diffuse = vec4(vec3_splat(0.5 + 0.5*waterPat), 1.0);
+      #endif
+      #if NL_DEBUG_WATER == 2
+        diffuse = vec4(vec3_splat(dbgCloud), 1.0);
+      #endif
+      #if NL_DEBUG_WATER == 3
+        diffuse = vec4(vec3_splat(dbgShaft), 1.0);
+      #endif
+      #if NL_DEBUG_WATER == 4
+        diffuse = vec4(v_fog.a, step(0.98, v_fog.a), 0.0, 1.0);
+      #endif
+      #if NL_DEBUG_WATER == 5
+        diffuse = vec4(v_lightmapUV.y, step(0.7, v_lightmapUV.y), abs(dFdy(v_extra.g)) < 0.0002 ? 1.0 : 0.0, 1.0);
+      #endif
+    }
+  #endif
 
   gl_FragColor = diffuse;
 }
