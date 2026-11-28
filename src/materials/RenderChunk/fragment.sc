@@ -813,8 +813,9 @@ void main() {
   #ifdef NL_DEBUG_WATER
     if (v_extra.b > 0.9) {
       bool dbgFlat = abs(dFdy(v_extra.g)) < 0.0002;
-      vec3 dbgCol = vec3(dbgCloud, dbgShaft, 0.5 + 0.5*waterPat);
-      diffuse = vec4(dbgFlat ? dbgCol : vec3(1.0, 0.0, 1.0), 1.0);
+      bool dbgChk = mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0;
+      vec3 dbgCol = vec3(dbgCloud, dbgShaft, clamp(0.35 + 0.25*waterPat, 0.0, 1.0));
+      diffuse = vec4((dbgFlat || dbgChk) ? dbgCol : vec3_splat(0.0), 1.0);
     }
   #endif
 
