@@ -3,7 +3,7 @@ $input v_color0, v_color1, v_fog, v_refl, v_texcoord0, v_lightmapUV, v_extra, v_
 #include <bgfx_shader.sh>
 #include <newb/main.sh>
 
-//#define NL_DEBUG_WATER 1
+#define NL_DEBUG_WATER
 
 uniform vec4 ViewPositionAndTime;
 uniform vec4 FogAndDistanceControl;
@@ -812,21 +812,9 @@ void main() {
 
   #ifdef NL_DEBUG_WATER
     if (v_extra.b > 0.9) {
-      #if NL_DEBUG_WATER == 1
-        diffuse = vec4(vec3_splat(0.5 + 0.5*waterPat), 1.0);
-      #endif
-      #if NL_DEBUG_WATER == 2
-        diffuse = vec4(vec3_splat(dbgCloud), 1.0);
-      #endif
-      #if NL_DEBUG_WATER == 3
-        diffuse = vec4(vec3_splat(dbgShaft), 1.0);
-      #endif
-      #if NL_DEBUG_WATER == 4
-        diffuse = vec4(v_fog.a, step(0.98, v_fog.a), 0.0, 1.0);
-      #endif
-      #if NL_DEBUG_WATER == 5
-        diffuse = vec4(v_lightmapUV.y, step(0.7, v_lightmapUV.y), abs(dFdy(v_extra.g)) < 0.0002 ? 1.0 : 0.0, 1.0);
-      #endif
+      bool dbgFlat = abs(dFdy(v_extra.g)) < 0.0002;
+      vec3 dbgCol = vec3(dbgCloud, dbgShaft, 0.5 + 0.5*waterPat);
+      diffuse = vec4(dbgFlat ? dbgCol : vec3(1.0, 0.0, 1.0), 1.0);
     }
   #endif
 
