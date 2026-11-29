@@ -3,7 +3,7 @@ $input v_color0, v_color1, v_fog, v_refl, v_texcoord0, v_lightmapUV, v_extra, v_
 #include <bgfx_shader.sh>
 #include <newb/main.sh>
 
-#define NL_DEBUG_WATER
+//#define NL_DEBUG_WATER
 
 uniform vec4 ViewPositionAndTime;
 uniform vec4 FogAndDistanceControl;
