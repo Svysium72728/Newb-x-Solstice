@@ -509,9 +509,9 @@ void main() {
       #ifdef NL_REIMAGINED
         float wl = dot(diffuse.rgb, vec3(0.2126, 0.7152, 0.0722));
         float wrel = wl/NL_WATER_TEX_MEAN - 1.0;
-        float wf = 1.0 + wrel*NL_WATER_TEX_CONTRAST_R + max(wrel, 0.0)*NL_WATER_HIGHLIGHT;
-        waterPat = clamp(wf - 1.0, -0.6, 2.0);
-        diffuse.rgb = vec3_splat(clamp(wf, 0.4, 3.0));
+        float wr = wrel*NL_WATER_TEX_CONTRAST_R + max(wrel, 0.0)*NL_WATER_HIGHLIGHT;
+        waterPat = wr/(1.0 + abs(wr)/(wr < 0.0 ? 0.6 : 2.0));
+        diffuse.rgb = vec3_splat(clamp(1.0 + waterPat, 0.4, 3.0));
         diffuse.a = color.a;
       #else
         float texStretch = NL_WATER_TEX_CENTER + (diffuse.b - NL_WATER_TEX_CENTER)*NL_WATER_TEX_CONTRAST;
