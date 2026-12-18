@@ -1,6 +1,6 @@
 # Newb x Solstice
 
-**Newb X Solstice** is a modification version of the popular renderdragon shader, [newb classic](github.com/devendrn/newb-x-mcbe) (previously newb x legacy). this shader add stuff like a giant blackhole in the end,and An Aurora at night. it support Android, Ios, and Windows for the Minecraft version 26.60-26.70.
+**Newb X Solstice** is a modified version of the popular renderdragon shader, [newb classic](github.com/devendrn/newb-x-mcbe) (previously newb x legacy). this shader adds stuff like a giant blackhole in the end,and An Aurora at night. it supports Android, Ios, Windows, Linux, and Mac for the Minecraft version 26.60-26.70.
 
 Check [the shader dependencies](https://github.com/Coolguyhehe2515/Coolguyhehe2515_shaders-depedencies) to check the dependencies 
 
@@ -34,7 +34,7 @@ Check [the shader dependencies](https://github.com/Coolguyhehe2515/Coolguyhehe25
 |:-|
 | 1. Install [MB Loader App](https://play.google.com/store/apps/details?id=io.github.bambosan.mbloader) |
 | 2. Launch Minecraft from MB Loader. |
-| 2. Import the resource pack and activate it in global resources. |
+| 3. Import the resource pack and activate it in global resources. |
 
 ### Windows
 
