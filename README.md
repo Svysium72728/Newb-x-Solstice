@@ -21,7 +21,7 @@ Check [the shader dependencies](https://github.com/Coolguyhehe2515/Coolguyhehe25
 
 [MCPEDL](https://mcpedl.com/newb-x-solstice)
 
-[olcanoMods](https://olcano.net/shaders/newb-x-solstice)
+[OlcanoMods](https://olcano.net/shaders/newb-x-solstice)
 
 ## Installation
 
