@@ -484,6 +484,14 @@
 
 /* Effects tiers - aurora & black hole */
 #ifdef NL_UNBOUND
+  #undef NL_RESOLUTE_WAVE_SPEED
+  #define NL_RESOLUTE_WAVE_SPEED 0.3
+  #define NL_WATER_REFL_TONE
+  #define NL_WATER_REFL_KNEE 0.45
+  #define NL_WATER_REFL_SOFT 0.15
+  #define NL_WATER_REFL_DAY_SAT 1.4
+  #define NL_WATER_REFL_NIGHT_SAT 0.5
+  #define NL_WATER_TINT_NIGHT_SAT 0.5
   #undef NL_SUN_GLINT
   #define NL_SUN_GLINT 0.0
   #undef NL_SUN_REFL_STRENGTH
