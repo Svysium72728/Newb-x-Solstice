@@ -17,7 +17,11 @@ Check [the shader dependencies](https://github.com/Coolguyhehe2515/Coolguyhehe25
 
 ## Downloads
 
-Not out yet
+[Curseforge](https://www.curseforge.com/minecraft-bedrock/texture-packs/newb-x-solstice)
+
+[MCPEDL](https://mcpedl.com/newb-x-solstice)
+
+[olcanoMods](https://olcano.net/shaders/newb-x-solstice)
 
 ## Installation
 
