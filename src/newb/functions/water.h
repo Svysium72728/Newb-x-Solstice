@@ -89,6 +89,16 @@ vec4 nlWater(
     waterRefl = mix(blueRefl, waterRefl, NL_WAVE_SKY_MIX);
   #endif
 
+#ifdef NL_WATER_REFL_TONE
+  float wdm = smoothstep(-0.2, 0.4, env.dayFactor);
+  float wrl = luminance(waterRefl);
+  float wover = max(wrl - NL_WATER_REFL_KNEE, 0.0);
+  float wrlc = wrl - wover + NL_WATER_REFL_SOFT*(1.0 - exp(-wover/NL_WATER_REFL_SOFT));
+  vec3 wrhue = waterRefl/max(wrl, 0.0001);
+  float wrsat = mix(NL_WATER_REFL_NIGHT_SAT, NL_WATER_REFL_DAY_SAT, wdm);
+  waterRefl = max(mix(vec3_splat(1.0), wrhue, wrsat), 0.0)*wrlc;
+#endif
+
   // torch light reflection
   float tc = 0.5+0.5*sin(16.0*viewDir.x)*sin(16.0*viewDir.z);
   waterRefl += torchColor*NL_TORCHLIGHT_INTENSITY*lit.x*tc*tc;
@@ -107,7 +117,12 @@ vec4 nlWater(
   float fresnel = calculateFresnel(cosR, 0.07);
   float opacity = 1.0-cosR;
 
-  color.rgb = vec3_splat(0.22)*NL_WATER_TINT*(1.0-0.8*fresnel);
+#ifdef NL_WATER_REFL_TONE
+  vec3 wtint = mix(vec3_splat(luminance(NL_WATER_TINT)), NL_WATER_TINT, mix(NL_WATER_TINT_NIGHT_SAT, 1.0, wdm));
+#else
+  vec3 wtint = NL_WATER_TINT;
+#endif
+  color.rgb = vec3_splat(0.22)*wtint*(1.0-0.8*fresnel);
   color.a = mix(COLOR.a*NL_WATER_TRANSPARENCY, 1.0, opacity*opacity);
 
   #ifdef NL_WATER_WAVE
