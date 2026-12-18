@@ -567,18 +567,11 @@ void main() {
       diffuse.rgb += sunRefl;
    #ifdef NL_SUN_GLINT
       float gtp = clamp((waterTexRaw - NL_SUN_GLINT_TEXLO)/(1.0 - NL_SUN_GLINT_TEXLO), 0.0, 1.0);
-      highp vec2 gcell = mod(floor(v_causticData.xy*NL_SUN_GLINT_PIXELS), 512.0) + floor(waterTexRaw*255.0)*vec2(7.0, 13.0);
-      vec3 gp = fract(vec3(gcell.xyx)*0.1031);
-      gp += dot(gp, gp.yzx + 33.33);
-      vec3 gh = fract((gp.xxy + gp.yzz)*gp.zyx);
-      float grough = NL_SUN_GLINT_ROUGH*mix(0.5, 1.0, gtp);
-      vec3 gnrm = normalize(vec3((gh.x - 0.5)*grough, 1.0, (gh.y - 0.5)*grough));
-      vec3 grefl = reflect(-vds, gnrm);
+      vec3 grefl = vec3(-vds.x, vds.y, -vds.z);
       vec3 gsun = mix(vec3(-sd.x, sd.y, -sd.z), sd, NL_SUN_REFL_MIRROR);
-      float gs = pow(max(dot(grefl, gsun), 0.0), NL_SUN_GLINT_SHARP);
-      gs *= (0.4 + 0.6*gh.z)*mix(NL_SUN_GLINT_TEXMIN, 1.0, gtp*gtp);
-      vec3 gcol = mix(sunCol, NL_SUN_GLINT_COL, NL_SUN_GLINT_TINT);
-      diffuse.rgb += gcol*gs*sunVis*NL_SUN_GLINT*(1.0 - v_fog.a);
+      float globe = pow(max(dot(grefl, gsun), 0.0), NL_SUN_GLINT_SHARP);
+      float gw = clamp(globe*mix(NL_SUN_GLINT_TEXMIN, 1.0, gtp*gtp)*sunVis*NL_SUN_GLINT*(1.0 - v_fog.a), 0.0, 1.0);
+      diffuse.rgb *= mix(vec3_splat(1.0), NL_SUN_GLINT_COL, gw);
    #endif
    #ifdef NL_SUN_MIRROR
     if (sunVis > 0.001) {
