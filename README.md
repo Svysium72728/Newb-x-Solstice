@@ -80,7 +80,7 @@ Using shaders on iOS is not very straightforward and not recommended for beginne
 
 ### Get source code
 ```
-git clone https://github.com/devendrn/newb-x-mcbe/ -c core.symlinks=true
+git clone https://github.com/Svysium72728/Newb-x-Solstice -c core.symlinks=true
 cd newb-x-mcbe
 ```
 
