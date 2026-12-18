@@ -1,6 +1,6 @@
 # Newb x Solstice
 
-**Newb X Solstice** is a modification version of the popular renderdragon shader, [newb classic](github.com/devendrn/newb-x-mcbe) (previously newb x legacy). this shader add stuff like a giant blackhole in the end,and An Aurora at the night (heavy and medium subpack only). because of limitation this shader only support the android platform.
+**Newb X Solstice** is a modification version of the popular renderdragon shader, [newb classic](github.com/devendrn/newb-x-mcbe) (previously newb x legacy). this shader add stuff like a giant blackhole in the end,and An Aurora at the night (heavy and medium subpack only). it support Android,ios, and windows for the Minecraft version 26.60-26.70.
 
 Check [the shader dependencies](https://github.com/Coolguyhehe2515/Coolguyhehe2515_shaders-depedencies) to check the dependencies 
 
