@@ -574,7 +574,8 @@ void main() {
       diffuse.rgb *= mix(vec3_splat(1.0), NL_SUN_GLINT_COL, gw);
    #endif
    #ifdef NL_SUN_MIRROR
-    if (sunVis > 0.001) {
+    vec3 msun = mix(vec3(-sd.x, sd.y, -sd.z), sd, NL_SUN_REFL_MIRROR);
+    if (sunVis > 0.001 && dot(vec3(-vds.x, vds.y, -vds.z), msun) > NL_SUN_MIRROR_CULL) {
       #ifdef NL_WATER_RESOLUTE_WAVES
         highp vec2 mp = v_causticData.xy;
         highp float mt = ViewPositionAndTime.w;
@@ -592,7 +593,6 @@ void main() {
       #endif
       vec3 mn = normalize(vec3(mtilt.x, 1.0, mtilt.y));
       vec3 mr = reflect(-vds, mn);
-      vec3 msun = mix(vec3(-sd.x, sd.y, -sd.z), sd, NL_SUN_REFL_MIRROR);
       vec3 msr = normalize(vec3(0.0, 0.0, 1.0) - msun*msun.z);
       vec3 msu = cross(msun, msr);
       float mf = dot(mr, msun);
