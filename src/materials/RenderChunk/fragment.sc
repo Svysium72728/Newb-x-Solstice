@@ -501,12 +501,16 @@ void main() {
   diffuse.rgb *= diffuse.rgb;
 
   float waterPat = 0.0;
+  float waterTexRaw = 0.5;
   float dbgCloud = 0.0;
   float dbgShaft = 0.0;
   float dbgLum = dot(diffuse.rgb, vec3(0.2126, 0.7152, 0.0722));
     #if defined(TRANSPARENT) && !(defined(SEASONS) || defined(RENDER_AS_BILLBOARDS))
     if (v_extra.b > 0.9) {
-      diffuse.rgb = vec3_splat(1.0 - NL_WATER_TEX_OPACITY*(1.0 - diffuse.b*1.8));
+      waterTexRaw = diffuse.b;
+      float wtex = 1.0 - NL_WATER_TEX_OPACITY*(1.0 - diffuse.b*1.8);
+      wtex += NL_WATER_TEX_BRIGHT*max(wtex, 0.0)*max(wtex, 0.0);
+      diffuse.rgb = vec3_splat(wtex);
       diffuse.a = color.a;
       waterPat = diffuse.r - 1.0;
     }
@@ -562,15 +566,50 @@ void main() {
       vec3 sunRefl = texture2D(s_SunRefl, suv).rgb*sunCol*inside*sunVis*NL_SUN_REFL_STRENGTH;
       diffuse.rgb += sunRefl;
    #ifdef NL_SUN_GLINT
-      vec2 sdh = normalize(sd.xz + 0.0001);
-      float galong = dot(wps.xz, sdh)*mix(-1.0, 1.0, NL_SUN_REFL_MIRROR);
-      float glat = abs(wps.x*sdh.y - wps.z*sdh.x);
-      float ghalf = NL_SUN_GLINT_WIDTH*0.5;
-      float gmask = (1.0 - smoothstep(ghalf*0.7, ghalf, glat))*smoothstep(0.0, 2.0, galong);
-      gmask = clamp(gmask*sunVis*NL_SUN_GLINT, 0.0, 1.0);
-      float gl = dot(diffuse.rgb, vec3(0.299, 0.587, 0.114));
-      vec3 gtint = NL_SUN_GLINT_COL*(gl*NL_SUN_GLINT_BOOST + NL_SUN_GLINT_BASE);
-      diffuse.rgb = mix(diffuse.rgb, gtint, gmask);
+      float gtp = clamp((waterTexRaw - NL_SUN_GLINT_TEXLO)/(1.0 - NL_SUN_GLINT_TEXLO), 0.0, 1.0);
+      highp vec2 gcell = mod(floor(v_causticData.xy*NL_SUN_GLINT_PIXELS), 512.0) + floor(waterTexRaw*255.0)*vec2(7.0, 13.0);
+      vec3 gp = fract(vec3(gcell.xyx)*0.1031);
+      gp += dot(gp, gp.yzx + 33.33);
+      vec3 gh = fract((gp.xxy + gp.yzz)*gp.zyx);
+      float grough = NL_SUN_GLINT_ROUGH*mix(0.5, 1.0, gtp);
+      vec3 gnrm = normalize(vec3((gh.x - 0.5)*grough, 1.0, (gh.y - 0.5)*grough));
+      vec3 grefl = reflect(-vds, gnrm);
+      vec3 gsun = mix(vec3(-sd.x, sd.y, -sd.z), sd, NL_SUN_REFL_MIRROR);
+      float gs = pow(max(dot(grefl, gsun), 0.0), NL_SUN_GLINT_SHARP);
+      gs *= (0.4 + 0.6*gh.z)*mix(NL_SUN_GLINT_TEXMIN, 1.0, gtp*gtp);
+      vec3 gcol = mix(sunCol, NL_SUN_GLINT_COL, NL_SUN_GLINT_TINT);
+      diffuse.rgb += gcol*gs*sunVis*NL_SUN_GLINT*(1.0 - v_fog.a);
+   #endif
+   #ifdef NL_SUN_MIRROR
+    if (sunVis > 0.001) {
+      #ifdef NL_WATER_RESOLUTE_WAVES
+        highp vec2 mp = v_causticData.xy;
+        highp float mt = ViewPositionAndTime.w;
+        float mh0 = nlWaveHeight(mp, mt);
+        float mhx = nlWaveHeight(mp + vec2(0.05, 0.0), mt);
+        float mhz = nlWaveHeight(mp + vec2(0.0, 0.05), mt);
+        vec2 mtilt = -vec2(mhx - mh0, mhz - mh0)/0.05*NL_WAVE_NORMAL*NL_SUN_MIRROR_WAVE;
+      #else
+        vec2 mq = floor(v_causticData.xy*NL_SUN_MIRROR_PIXELS)/NL_SUN_MIRROR_PIXELS;
+        float mt = ViewPositionAndTime.w*NL_SUN_MIRROR_SPEED;
+        float mg = sin(dot(mq, vec2(2.1, 1.3)) + mt)*0.5 + sin(dot(mq, vec2(-1.3, 2.7)) + mt*1.3 + 1.7)*0.35 + sin(dot(mq, vec2(4.3, -0.7)) + mt*1.9)*0.2;
+        float ml = sin(dot(mq, vec2(1.1, -3.1)) + mt*0.8 + 0.6)*0.3;
+        vec2 mh = normalize(wps.xz + 0.0001);
+        vec2 mtilt = (mh*mg + vec2(-mh.y, mh.x)*ml)*NL_SUN_MIRROR_RIPPLE;
+      #endif
+      vec3 mn = normalize(vec3(mtilt.x, 1.0, mtilt.y));
+      vec3 mr = reflect(-vds, mn);
+      vec3 msun = mix(vec3(-sd.x, sd.y, -sd.z), sd, NL_SUN_REFL_MIRROR);
+      vec3 msr = normalize(vec3(0.0, 0.0, 1.0) - msun*msun.z);
+      vec3 msu = cross(msun, msr);
+      float mf = dot(mr, msun);
+      vec2 muv = vec2(dot(mr, msr), dot(mr, msu))/max(mf, 0.001);
+      float md = abs(muv.x) + abs(muv.y);
+      float mcore = 1.0 - smoothstep(NL_SUN_MIRROR_SIZE*0.8, NL_SUN_MIRROR_SIZE, md);
+      float mglow = exp(-md/NL_SUN_MIRROR_SIZE*1.6)*NL_SUN_MIRROR_GLOW;
+      float mm = (mcore + mglow)*step(0.0, mf);
+      diffuse.rgb += mix(sunCol, vec3_splat(1.0), 0.35)*mm*sunVis*NL_SUN_MIRROR*(1.0 - v_fog.a);
+    }
    #endif
     }
 
