@@ -537,6 +537,7 @@
   #define NL_LAVA_NOISE
   #undef NL_AURORA_COMP_STYLE
   #define NL_AURORA_COMP_STYLE 2
+  #define NL_SUN_MIRROR_CULL 0.5
 #endif
 
 #ifdef NL_REIMAGINED
