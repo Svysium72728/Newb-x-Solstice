@@ -57,14 +57,14 @@ $input v_worldPos, v_underwaterRainTimeDay, v_fogColor, v_starRot
       #define NL_BLOCK_CLOUD_SHADE_COL vec3(0.66, 0.68, 0.86)
     #endif
 
-    // One point fetch returns this cell plus its +x / +y / +xy neighbours (packed in RGBA).
-    // Each cell is thresholded first, then blended only across a narrow strip at the cell
-    // border (NL_BLOCK_CLOUD_SHARP), so blocks stay square with soft, slightly rounded edges.
-    float blockOcc(highp vec2 q) {
-      highp vec2 c = q - 0.5;
-      highp vec2 i = floor(c);
-      vec2 f = clamp(fract(c)*NL_BLOCK_CLOUD_SHARP + (0.5 - 0.5*NL_BLOCK_CLOUD_SHARP), 0.0, 1.0);
-      return texture2DLod(s_BlockCloudNoise, fract((i + f + 0.5)*0.00390625), 0.0).r;
+    float blockOcc(highp vec2 p) {
+      #ifdef NL_BLOCK_CLOUD_ROTATE
+        p = vec2(-p.y, p.x);
+      #endif
+      highp vec2 p0 = floor(p);
+      vec2 u = max((p - p0 - 0.5)/0.5, 0.0);
+      u *= u*(3.0 - 2.0*u);
+      return texture2DLod(s_BlockCloudNoise, fract((p0 + u + 0.5)*0.00390625), 0.0).r;
     }
 
     vec4 BlockClouds(vec3 viewDir, vec3 sd, nl_skycolor skycol, nl_environment env, highp float time, float jitter) {
@@ -73,64 +73,41 @@ $input v_worldPos, v_underwaterRainTimeDay, v_fogColor, v_starRot
       }
 
       float daylight = smoothstep(-0.2, 0.25, env.dayFactor);
-      vec3 L = mix(env.moonDir, env.sunDir, step(0.0, env.dayFactor));
       float dawn = 1.0 - env.dayFactor*env.dayFactor;
       dawn *= dawn*dawn;
       dawn *= 1.0 - smoothstep(0.0, 0.3, env.dayFactor);
       vec3 sunCol = mix(mix(NL_NOON_SUNLIGHT_COL, vec3_splat(1.0), 0.45), NL_DAWN_SUNLIGHT_COL, dawn);
       float bright = mix(NL_BLOCK_CLOUD_NIGHT, 1.0, daylight)*(1.0 - 0.35*env.rainFactor);
-      vec3 topCol = NL_BLOCK_CLOUD_LIGHT_COL*mix(vec3_splat(1.0), sunCol, mix(NL_BLOCK_CLOUD_SUN_TINT, 0.5, dawn))*bright;
-      vec3 shadeCol = NL_BLOCK_CLOUD_SHADE_COL*mix(vec3_splat(1.0), skycol.horizon*1.4, 0.35)*bright;
-
-      float lxz = length(L.xz);
-      vec2 Lq = L.xz/max(lxz, 0.0001)*0.6;
-      float sunSide = clamp(lxz*2.5, 0.0, 1.0);
-
-      highp float wt = mod(time*NL_BLOCK_CLOUD_SPEED, 1280.0);
-      highp vec2 wind = vec2(wt, wt*0.4);
+      vec3 topCol = NL_BLOCK_CLOUD_LIGHT_COL*mix(vec3_splat(1.0), sunCol, mix(NL_BLOCK_CLOUD_SUN_TINT, 0.6, dawn))*bright;
+      vec3 shadeCol = NL_BLOCK_CLOUD_SHADE_COL*mix(vec3_splat(1.0), skycol.horizon*1.4, 0.35 + 0.3*dawn)*mix(vec3_splat(1.0), NL_DAWN_SUNLIGHT_COL, 0.35*dawn)*bright;
 
       float dh = 1.0/float(NL_BLOCK_CLOUD_STEPS);
-      highp vec2 pos = sd.xz*(NL_BLOCK_CLOUD_SCALE/viewDir.y);
-      highp vec2 dq = pos*(NL_BLOCK_CLOUD_THICK*dh);
+      highp float wt = mod(time*NL_BLOCK_CLOUD_SPEED, 1280.0);
+      highp vec2 wind = vec2(wt, wt*0.4);
       highp vec2 camOff = mod(CameraPosition.xz*(NL_BLOCK_CLOUD_SCALE*NL_BLOCK_CLOUD_PARALLAX/NL_CLOUD_REFL_UNIT), 256.0);
-      highp vec2 q = pos*NL_BLOCK_CLOUD_BASE + dq*0.5 + wind + camOff;
-      float h = 0.5*dh;
+      highp vec2 dir = sd.xz*(NL_BLOCK_CLOUD_SCALE/viewDir.y);
+      highp vec2 dp = dir*(NL_BLOCK_CLOUD_THICK*dh);
+      highp vec2 p = dir*NL_BLOCK_CLOUD_BASE + wind + camOff + dp*jitter;
 
-      float m0 = smoothstep(0.5 - NL_BLOCK_CLOUD_SOFT, 0.5 + NL_BLOCK_CLOUD_SOFT, blockOcc(q));
-      float count = m0;
-      highp float acc = m0 > 0.001 ? m0 : 0.0;
-      float w0 = acc;
-      vec3 wallAcc = vec3(0.0, 0.0, 0.0);
+      vec3 acc = vec3(0.0, 0.0, 0.0);
+      float alpha = 0.0;
 
-      for (int i = 1; i < NL_BLOCK_CLOUD_STEPS; i++) {
-        q += dq;
-        h += dh;
-
-        float o = blockOcc(q);
-        float m = smoothstep(0.5 - NL_BLOCK_CLOUD_SOFT, 0.5 + NL_BLOCK_CLOUD_SOFT, o);
-        count += m;
-
-        float a = m*(1.0 - acc);
-        if (a > 0.001) {
-          float lit = clamp(0.5 - (blockOcc(q + Lq) - o)*1.2, 0.0, 1.0);
-          lit = mix(0.5, lit, sunSide);
-          float wk = clamp(0.25 + 0.65*h + 0.35*(lit - 0.5), 0.0, 1.0);
-          wallAcc += a*mix(shadeCol, topCol, wk);
-          acc += a;
-          if (acc > 0.999 && w0 < 0.001) {
-            break;
-          }
+      for (int i = 0; i < NL_BLOCK_CLOUD_STEPS; i++) {
+        float hn = (float(i) + 0.5)*dh;
+        float cb = blockOcc(p);
+        float hf = smoothstep(0.2, 0.9, hn)*(1.0 - smoothstep(0.6, 1.0, hn))*smoothstep(0.2, 0.6, cb);
+        float cd = 2.4*cb;
+        float ca = smoothstep(0.0, 0.01, cd*cd*hf)*(1.0 - alpha);
+        acc += mix(shadeCol, topCol, smoothstep(-0.2, 1.0, hn))*ca;
+        alpha += ca;
+        if (alpha > 0.99) {
+          break;
         }
+        p += dp;
       }
 
-      if (acc < 0.001) {
-        return vec4(0.0, 0.0, 0.0, 0.0);
-      }
-
-      float c01 = count*dh;
-      vec3 under = mix(topCol*0.92, shadeCol, pow(clamp((c01 - 0.08)*1.6666667, 0.0, 1.0), 0.8));
       float k = NL_BLOCK_CLOUD_OPACITY*smoothstep(0.05, 0.25, viewDir.y);
-      return vec4((wallAcc + w0*under)*k, acc*k);
+      return vec4(acc*k, clamp(alpha, 0.0, 1.0)*k);
     }
   #endif
 
