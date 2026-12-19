@@ -831,6 +831,17 @@ void main() {
 
   diffuse.rgb = colorCorrection(diffuse.rgb);
 
+  #ifdef NL_WATER_GRADE
+  if (v_extra.b > 0.9 && !env.underwater) {
+    float gl0 = luminance(diffuse.rgb)*NL_WATER_GRADE_GAIN;
+    float gover = max(gl0 - NL_WATER_GRADE_KNEE, 0.0);
+    float glc = gl0 - gover + NL_WATER_GRADE_SOFT*(1.0 - exp(-gover/NL_WATER_GRADE_SOFT));
+    vec3 ghue = diffuse.rgb/max(luminance(diffuse.rgb), 0.0001);
+    ghue = mix(ghue, NL_WATER_GRADE_TINT, smoothstep(NL_WATER_GRADE_KNEE*0.7, NL_WATER_GRADE_KNEE + 0.25, gl0)*NL_WATER_GRADE_TINT_MIX);
+    diffuse.rgb = ghue*glc;
+  }
+#endif
+
   #ifdef NL_DEBUG_WATER
     if (v_extra.b > 0.9) {
       bool dbgFlat = abs(dFdy(v_extra.g)) < 0.0002;
