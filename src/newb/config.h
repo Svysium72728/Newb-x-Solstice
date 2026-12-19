@@ -538,6 +538,12 @@
   #undef NL_AURORA_COMP_STYLE
   #define NL_AURORA_COMP_STYLE 2
   #define NL_SUN_MIRROR_CULL 0.5
+  #define NL_WATER_GRADE
+  #define NL_WATER_GRADE_GAIN 1.0
+  #define NL_WATER_GRADE_KNEE 0.5
+  #define NL_WATER_GRADE_SOFT 0.18
+  #define NL_WATER_GRADE_TINT vec3(0.97, 0.98, 1.22)
+  #define NL_WATER_GRADE_TINT_MIX 0.6
 #endif
 
 #ifdef NL_REIMAGINED
