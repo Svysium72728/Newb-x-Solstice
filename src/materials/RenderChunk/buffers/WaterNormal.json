@@ -1,0 +1,19 @@
+{
+  "name": "WaterNormal",
+  "register_slot": 15,
+  "binding_slot": 15,
+  "type": "texture2D",
+  "precision": "lowp",
+  "access": "readonly",
+  "texture_format": "",
+  "default_texture": "",
+  "unordered_access": false,
+  "slot_count": 1,
+  "texture_path": "textures/newb/water_normal",
+  "unknown": 0,
+  "sampler_state": {
+    "filter": "Bilinear",
+    "wrapping": "Repeat"
+  },
+  "custom_type_info": {}
+}
