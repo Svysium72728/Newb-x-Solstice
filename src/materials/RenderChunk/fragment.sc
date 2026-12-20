@@ -300,6 +300,8 @@ vec4 nlSkyCloudReflection(vec3 r, vec3 pos, nl_skycolor skycol, nl_environment e
       float bright = mix(NL_BLOCK_CLOUD_NIGHT, 1.0, daylight)*(1.0 - 0.35*env.rainFactor);
       vec3 topCol = NL_BLOCK_CLOUD_LIGHT_COL*mix(vec3_splat(1.0), sunCol, mix(NL_BLOCK_CLOUD_SUN_TINT, 0.6, dawn))*bright;
       vec3 shadeCol = NL_BLOCK_CLOUD_SHADE_COL*mix(vec3_splat(1.0), skycol.horizon*1.4, 0.35 + 0.3*dawn)*mix(vec3_splat(1.0), NL_DAWN_SUNLIGHT_COL, 0.35*dawn)*bright;
+      topCol = max(topCol, NL_BLOCK_CLOUD_NIGHT_TOP);
+      shadeCol = max(shadeCol, NL_BLOCK_CLOUD_NIGHT_SHADE);
 
       float dh = 1.0/float(NL_BLOCK_CLOUD_REFL_STEPS);
       highp float wt = mod(time*NL_BLOCK_CLOUD_SPEED, 1280.0);
