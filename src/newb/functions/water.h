@@ -43,7 +43,11 @@ vec4 nlWater(
   float bumpK;
   float waveH = 0.0;
 
-  #ifdef NL_WATER_RESOLUTE_WAVES
+  #if defined(NL_WATER_RESOLUTE_WAVES) && defined(NL_WAVE_NORMALMAP)
+    bump = vec2(0.0, 0.0);
+    waveH = 0.0;
+    bumpK = NL_WAVE_NORMAL;
+  #elif defined(NL_WATER_RESOLUTE_WAVES)
     highp vec3 waterPos = CAMERA_POS + wPos;
     float h0 = nlWaveHeight(waterPos.xz, t);
     float hx = nlWaveHeight(waterPos.xz + vec2(0.05, 0.0), t);
