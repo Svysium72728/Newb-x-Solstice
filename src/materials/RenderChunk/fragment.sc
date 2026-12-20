@@ -27,6 +27,20 @@ SAMPLER2D_AUTOREG(s_BlockCloudNoise);
   SAMPLER2D_AUTOREG(s_PlaneCloudNoise);
 #endif
 
+#ifdef NL_WAVE_NORMALMAP
+  SAMPLER2D_AUTOREG(s_WaterNormal);
+
+  vec2 nlWaterNormalMap(highp vec2 xz, highp float t, float dist) {
+    highp vec2 uv1 = xz*NL_WAVE_NM_SCALE + t*NL_WAVE_NM_SPEED*vec2(1.0, 0.6);
+    highp vec2 uv2 = xz*(NL_WAVE_NM_SCALE*0.63) - t*NL_WAVE_NM_SPEED*vec2(0.7, -0.9) + 0.37;
+    vec2 n1 = texture2DLod(s_WaterNormal, fract(uv1), 0.0).xy*2.0 - 1.0;
+    vec2 n2 = texture2DLod(s_WaterNormal, fract(uv2), 0.0).xy*2.0 - 1.0;
+    vec2 tl = (n1 + n2)*0.5*NL_WAVE_NM_STRENGTH;
+    tl.y *= NL_WAVE_NM_YSIGN;
+    return tl*(1.0 - smoothstep(NL_WAVE_NM_FADE_NEAR, NL_WAVE_NM_FADE_FAR, dist));
+  }
+#endif
+
 #ifdef NL_PUDDLES
   vec2 puddleField(highp vec2 xz, float rain) {
     highp vec2 p1 = fract(xz*NL_PUDDLE_SCALE);
@@ -483,6 +497,7 @@ void main() {
 
   float waterPat = 0.0;
   float waterTexRaw = 0.5;
+  float mirrorMask = 0.0;
   float dbgCloud = 0.0;
   float dbgShaft = 0.0;
   float dbgLum = dot(diffuse.rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -503,7 +518,15 @@ void main() {
   diffuse.rgb += glow;
 
   if (v_extra.b > 0.9) {
+  #ifdef NL_WAVE_NORMALMAP
+    highp vec2 nmRel = vec2(v_causticData.x - CameraPosition.x, v_causticData.y - CameraPosition.z);
+    float nmLen = length(nmRel);
+    vec2 nmTilt = nlWaterNormalMap(v_causticData.xy, ViewPositionAndTime.w, nmLen);
+    float nmMod = clamp(1.0 + NL_WAVE_NM_REFL*dot(nmTilt, nmRel/max(nmLen, 0.001)), 0.2, 2.0);
+    diffuse.rgb += v_refl.rgb*v_refl.a*nmMod;
+  #else
     diffuse.rgb += v_refl.rgb*v_refl.a;
+  #endif
 
   #ifdef NL_CLOUD_AURORA_REFLECTION
     if (!env.underwater && abs(dFdy(v_extra.g)) < 0.0002) {
@@ -557,7 +580,9 @@ void main() {
    #ifdef NL_SUN_MIRROR
     vec3 msun = mix(vec3(-sd.x, sd.y, -sd.z), sd, NL_SUN_REFL_MIRROR);
     if (sunVis > 0.001 && dot(vec3(-vds.x, vds.y, -vds.z), msun) > NL_SUN_MIRROR_CULL) {
-      #ifdef NL_WATER_RESOLUTE_WAVES
+      #if defined(NL_WATER_RESOLUTE_WAVES) && defined(NL_WAVE_NORMALMAP)
+        vec2 mtilt = nmTilt*NL_SUN_MIRROR_NM;
+      #elif defined(NL_WATER_RESOLUTE_WAVES)
         highp vec2 mp = v_causticData.xy;
         highp float mt = ViewPositionAndTime.w;
         float mh0 = nlWaveHeight(mp, mt);
@@ -583,6 +608,7 @@ void main() {
       float mglow = exp(-md/NL_SUN_MIRROR_SIZE*1.6)*NL_SUN_MIRROR_GLOW;
       float mm = (mcore + mglow)*step(0.0, mf);
       diffuse.rgb += mix(sunCol, vec3_splat(1.0), 0.35)*mm*sunVis*NL_SUN_MIRROR*(1.0 - v_fog.a);
+      mirrorMask = clamp(mm*2.0*sunVis*(1.0 - v_fog.a), 0.0, 1.0);
     }
    #endif
     }
@@ -814,12 +840,13 @@ void main() {
 
   #ifdef NL_WATER_GRADE
   if (v_extra.b > 0.9 && !env.underwater) {
+    vec3 gin = diffuse.rgb;
     float gl0 = luminance(diffuse.rgb)*NL_WATER_GRADE_GAIN;
     float gover = max(gl0 - NL_WATER_GRADE_KNEE, 0.0);
     float glc = gl0 - gover + NL_WATER_GRADE_SOFT*(1.0 - exp(-gover/NL_WATER_GRADE_SOFT));
     vec3 ghue = diffuse.rgb/max(luminance(diffuse.rgb), 0.0001);
     ghue = mix(ghue, NL_WATER_GRADE_TINT, smoothstep(NL_WATER_GRADE_KNEE*0.7, NL_WATER_GRADE_KNEE + 0.25, gl0)*NL_WATER_GRADE_TINT_MIX);
-    diffuse.rgb = ghue*glc;
+    diffuse.rgb = mix(ghue*glc, gin, mirrorMask);
   }
 #endif
 
