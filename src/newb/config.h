@@ -173,6 +173,14 @@
 #define NL_WAVE_AMP_STEP 0.2
 #define NL_WAVE_STRENGTH 0.55
 #define NL_WAVE_NORMAL 4.0
+#define NL_WAVE_NORMALMAP
+#define NL_WAVE_NM_SCALE 0.03
+#define NL_WAVE_NM_SPEED 0.012
+#define NL_WAVE_NM_STRENGTH 3.0
+#define NL_WAVE_NM_YSIGN -1.0
+#define NL_WAVE_NM_REFL 0.6
+#define NL_WAVE_NM_FADE_NEAR 30.0
+#define NL_WAVE_NM_FADE_FAR 90.0
 #define NL_WAVE_DISP 0.12
 
 #define NL_WATER_FOAM
@@ -501,6 +509,7 @@
   #define NL_SUN_MIRROR_SIZE 0.125
   #define NL_SUN_MIRROR_GLOW 0.6
   #define NL_SUN_MIRROR_WAVE 0.2
+  #define NL_SUN_MIRROR_NM 0.5
   #define NL_SUN_MIRROR_RIPPLE 0.06
   #define NL_SUN_MIRROR_PIXELS 6.0
   #define NL_SUN_MIRROR_SPEED 0.6
@@ -563,6 +572,10 @@
   #define NL_WATER_HIGHLIGHT 3.0
   #undef NL_SKY_PLANE_CLOUDS
   #undef NL_SKY_PLANE_CLOUDS_REFL
+#endif
+
+#ifndef NL_WATER_RESOLUTE_WAVES
+  #undef NL_WAVE_NORMALMAP
 #endif
 
 #endif
