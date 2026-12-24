@@ -507,7 +507,11 @@ void main() {
     if (v_extra.b > 0.9) {
       waterTexRaw = diffuse.b;
       float wtex = 1.0 - NL_WATER_TEX_OPACITY*(1.0 - diffuse.b*1.8);
+      #ifdef NL_REIMAGINED
+      wtex = max(wtex, 0.0)*2.0;
+    #else
       wtex += NL_WATER_TEX_BRIGHT*max(wtex, 0.0)*max(wtex, 0.0);
+    #endif
       diffuse.rgb = vec3_splat(wtex);
       diffuse.a = color.a;
       waterPat = diffuse.r - 1.0;
@@ -773,6 +777,17 @@ void main() {
       float dwK = clamp(dwDay*dwOut*dwHi*NL_DAY_WHITE, 0.0, 1.0);
       vec3 dwTarget = mix(vec3_splat(dwLum), vec3_splat(1.0), NL_DAY_WHITE_PURE)*NL_DAY_WHITE_GAIN;
       diffuse.rgb = mix(diffuse.rgb, dwTarget, dwK);
+    }
+  #endif
+
+  #ifdef NL_WATER_HIGHLIGHT
+    if (v_extra.b > 0.9 && !env.underwater) {
+      float wlum = dot(texture2D(s_MatTexture, v_texcoord0).rgb, vec3(0.299, 0.587, 0.114));
+      float wavg = dot(texture2DLod(s_MatTexture, v_texcoord0, 3.0).rgb, vec3(0.299, 0.587, 0.114));
+      float det = clamp(wlum - wavg, -0.25, 0.30);
+      float hl = 1.0 + max(det, 0.0)*NL_WATER_HIGHLIGHT + min(det, 0.0)*0.4 + 0.1*smoothstep(0.5, 0.85, wlum);
+      diffuse.rgb *= hl*hl;
+      diffuse.a = clamp(diffuse.a*(1.0 + max(hl - 1.0, 0.0)), 0.0, 1.0);
     }
   #endif
 
