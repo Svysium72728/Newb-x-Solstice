@@ -103,6 +103,10 @@ vec4 nlWater(
   waterRefl = max(mix(vec3_splat(1.0), wrhue, wrsat), 0.0)*wrlc;
 #endif
 
+  #ifdef NL_WATER_REFL_BLUE
+    waterRefl *= NL_WATER_REFL_BLUE;
+  #endif
+
   // torch light reflection
   float tc = 0.5+0.5*sin(16.0*viewDir.x)*sin(16.0*viewDir.z);
   waterRefl += torchColor*NL_TORCHLIGHT_INTENSITY*lit.x*tc*tc;
