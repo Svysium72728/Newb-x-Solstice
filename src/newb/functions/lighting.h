@@ -34,7 +34,7 @@ vec3 nlLighting(
     torchColor = NL_OVERWORLD_TORCH_COL;
   }
 
-  float torchAttenuation = (NL_TORCHLIGHT_INTENSITY*uv1.x)/(0.5-0.45*lit.x);
+  float torchAttenuation = 0.5*NL_TORCHLIGHT_INTENSITY*lit.x*(NL_TORCH_GLOW + NL_TORCH_CORE*lit.x*lit.x);
 
   #ifdef NL_BLINKING_TORCH
     torchAttenuation *= 1.0 - 0.19*noise1D(t*8.0);
