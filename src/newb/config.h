@@ -274,10 +274,12 @@
 #define NL_NIGHT_MOONLIGHT_COL vec3(0.01,0.03,0.2)
 
 /* Torch colors */
-#define NL_OVERWORLD_TORCH_COL  vec3(1.0,0.52,0.18)
-#define NL_UNDERWATER_TORCH_COL vec3(1.0,0.52,0.18)
-#define NL_NETHER_TORCH_COL     vec3(1.0,0.52,0.18)
-#define NL_END_TORCH_COL        vec3(1.0,0.52,0.18)
+#define NL_OVERWORLD_TORCH_COL  vec3(1.0,0.58,0.35)
+#define NL_UNDERWATER_TORCH_COL vec3(1.0,0.58,0.35)
+#define NL_TORCH_GLOW 0.74
+#define NL_TORCH_CORE 3.76
+#define NL_NETHER_TORCH_COL     vec3(1.0,0.58,0.35)
+#define NL_END_TORCH_COL        vec3(1.0,0.58,0.35)
 
 /* Fog */
 #define NL_FOG 1.0                // [toggle] 0.1 subtle ~ 1.0 blend with sky completely
