@@ -525,6 +525,7 @@ void main() {
     float nmLen = length(nmRel);
     vec2 nmTilt = nlWaterNormalMap(v_causticData.xy, ViewPositionAndTime.w, nmLen);
     float nmMod = clamp(1.0 + NL_WAVE_NM_REFL*dot(nmTilt, nmRel/max(nmLen, 0.001)), 0.2, 2.0);
+    diffuse.rgb *= nmMod;
     diffuse.rgb += v_refl.rgb*v_refl.a*nmMod;
   #else
     diffuse.rgb += v_refl.rgb*v_refl.a;
