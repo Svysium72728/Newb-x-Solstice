@@ -558,6 +558,9 @@
   #define NL_WATER_GRADE_SOFT 0.18
   #define NL_WATER_GRADE_TINT vec3(0.97, 0.98, 1.22)
   #define NL_WATER_GRADE_TINT_MIX 0.6
+  #undef NL_CLOUD_REFL_STRENGTH
+  #define NL_CLOUD_REFL_STRENGTH 0.45
+  #define NL_WATER_REFL_BLUE vec3(0.55,0.75,1.0)
 #endif
 
 #ifdef NL_REIMAGINED
