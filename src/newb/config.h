@@ -59,7 +59,7 @@
 
 //#define NL_METAL_REFLECTION 2.1
 //#define NL_LAVA_BLUE
-//#define NL_TAG_WAVE
+#define NL_TAG_WAVE
 //#define NL_GLINT_OUTLINE
 #define NL_GLINT_OUTLINE_STRENGTH 1.2
 #define NL_GLINT_OUTLINE_COL vec3(0.55, 0.25, 1.0)
@@ -71,7 +71,7 @@
 #define NL_BH_REFL_TERRAIN 1.0
 #define NL_BH_REFL_MIRROR 0.0
 
-#define NL_SUN_GLINT 0.0
+#define NL_SUN_GLINT 1.0
 #define NL_SUN_GLINT_COL vec3(1.5, 1.0, 0.45)
 #define NL_SUN_GLINT_TINT 0.35
 #define NL_SUN_GLINT_PIXELS 16.0
@@ -276,10 +276,10 @@
 /* Torch colors */
 #define NL_OVERWORLD_TORCH_COL  vec3(1.0,0.58,0.35)
 #define NL_UNDERWATER_TORCH_COL vec3(1.0,0.58,0.35)
-#define NL_TORCH_GLOW 0.74
-#define NL_TORCH_CORE 3.76
 #define NL_NETHER_TORCH_COL     vec3(1.0,0.58,0.35)
 #define NL_END_TORCH_COL        vec3(1.0,0.58,0.35)
+#define NL_TORCH_GLOW 0.74
+#define NL_TORCH_CORE 3.76
 
 /* Fog */
 #define NL_FOG 1.0                // [toggle] 0.1 subtle ~ 1.0 blend with sky completely
@@ -329,7 +329,7 @@
 #define NL_PLANTS_WAVE 0.05    // [toggle] 0.02 gentle ~ 0.4 violent
 #define NL_LANTERN_WAVE 0.16   // [toggle] 0.05 subtle ~ 0.4 large swing
 #define NL_WAVE_SPEED 2.8      // 0.5 slow wave ~ 5.0 very fast wave
-#define NL_EXTRA_PLANTS_WAVE // [toggle] !dont use! wave using texture coords (1.21.0 vanilla 2048x1024)
+//#define NL_EXTRA_PLANTS_WAVE // [toggle] !dont use! wave using texture coords (1.21.0 vanilla 2048x1024)
 #define NL_WAVE_RANGE 16.0     // 6.0 upto 6 blocks ~ 32.0 upto 32 blocks away (slower)
 
 /* Water */
@@ -496,10 +496,16 @@
 #endif
 
 /* Effects tiers - aurora & black hole */
+#define NL_SOLSTICE_SKY
+#undef NL_SUN_FOG_GLOW
+
 #ifdef NL_UNBOUND
   #undef NL_RESOLUTE_WAVE_SPEED
   #define NL_RESOLUTE_WAVE_SPEED 0.3
   #define NL_WATER_REFL_TONE
+  #undef NL_CLOUD_REFL_STRENGTH
+  #define NL_CLOUD_REFL_STRENGTH 0.45
+  #define NL_WATER_REFL_BLUE vec3(0.55,0.75,1.0)
   #define NL_WATER_REFL_KNEE 0.45
   #define NL_WATER_REFL_SOFT 0.15
   #define NL_WATER_REFL_DAY_SAT 1.4
@@ -558,14 +564,14 @@
   #define NL_WATER_GRADE_SOFT 0.18
   #define NL_WATER_GRADE_TINT vec3(0.97, 0.98, 1.22)
   #define NL_WATER_GRADE_TINT_MIX 0.6
-  #undef NL_CLOUD_REFL_STRENGTH
-  #define NL_CLOUD_REFL_STRENGTH 1.0
-  #define NL_WATER_REFL_BLUE vec3(0.55,0.75,1.0)
 #endif
 
 #ifdef NL_REIMAGINED
   #define NL_SKY_AURORA_SPEED 4.0
-  #define NL_SKY_BLOCK_CLOUDS
+  #define NL_SOLSTICE_CLOUDS
+  #undef NL_SKY_BLOCK_CLOUDS
+  #undef NL_SKY_BLOCK_CLOUDS_REFL
+  #undef NL_SKY_VOLUME_CLOUDS
   #undef NL_WATER_RESOLUTE_WAVES
   #undef NL_WATER_REFL_MASK
   #undef NL_SKY_VOLUME_CLOUDS_REFL
