@@ -507,7 +507,7 @@ void main() {
     if (v_extra.b > 0.9) {
       waterTexRaw = diffuse.b;
       float wtex = 1.0 - NL_WATER_TEX_OPACITY*(1.0 - diffuse.b*1.8);
-      #ifdef NL_REIMAGINED
+    #ifdef NL_REIMAGINED
       wtex = max(wtex, 0.0)*2.0;
     #else
       wtex += NL_WATER_TEX_BRIGHT*max(wtex, 0.0)*max(wtex, 0.0);
