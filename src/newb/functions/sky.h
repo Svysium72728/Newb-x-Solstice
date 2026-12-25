@@ -195,12 +195,170 @@ vec3 renderEndSky(vec3 horizonCol, vec3 zenithCol, vec3 viewDir, float t) {
     return mix(zenithCol, horizonCol, f*f);
 }
 
+#ifdef NL_SOLSTICE_SKY
+#include "tonemap.h"
+
+#define SS_CLOUD_HEIGHT    192.0
+#define SS_CLOUD_DISTANCE  3000.0
+#define SS_CLOUD_CELL      14.0
+#define SS_CLOUD_THICKNESS 7.0
+#define SS_CLOUD_CORNER    0.30
+#define SS_CLOUD_PUFF      0.9
+#define SS_CLOUD_LAYERS    5
+#define SS_CLOUD_SPEED     1.2
+#define SS_CLOUD_MAP       128.0
+
+vec3 ssTimeWeights(vec3 sunDir) {
+  float day = smoothstep(0.18, 0.50, sunDir.y);
+  float night = 1.0 - smoothstep(-0.24, 0.0, sunDir.y);
+  return vec3(day, 1.0 - day - night, night);
+}
+
+vec3 ssLottes(vec3 x) {
+  return pow(x, vec3_splat(1.6))/(pow(x, vec3_splat(1.5632))*1.07304 + 0.16742);
+}
+
+vec3 ssToLinear(vec3 c) {
+  #ifdef NL_SATURATION
+    float l = luminance(c);
+    c = vec3_splat(l) + (c - vec3_splat(l))/NL_SATURATION;
+  #endif
+  vec3 y = pow(clamp(c, 0.0, 1.0), vec3_splat(NL_GAMMA));
+  vec3 a = vec3_splat(1.04) - 0.93*y;
+  vec3 b = vec3_splat(0.03) - 0.56*y;
+  vec3 x = (sqrt(b*b + 0.56*a*y) - b)/(2.0*a);
+  x /= 0.85;
+  #ifdef NL_EXPOSURE
+    x /= NL_EXPOSURE;
+  #endif
+  return x;
+}
+
+vec3 ssSkyGradient(vec3 dir, vec3 sunDir, float rain, vec3 rainColor) {
+  vec3 w = ssTimeWeights(sunDir);
+  vec3 horizon = vec3(0.816, 0.831, 0.922)*w.x + ssLottes(vec3(0.095, 0.120, 0.170))*w.z;
+  vec3 zenith = vec3(0.306, 0.420, 0.694)*w.x + ssLottes(vec3(0.045, 0.055, 0.085))*w.z;
+  vec3 sky = mix(horizon, zenith, smoothstep(0.0, 0.70, dir.y));
+
+  vec2 sunXZ = sunDir.xz/max(length(sunDir.xz), 0.001);
+  float az = max(dot(dir.xz, sunXZ)/max(length(dir.xz), 0.001), 0.0);
+  float sunDot = max(dot(dir, sunDir), 0.0);
+  float sun2 = sunDot*sunDot;
+  float sun6 = sun2*sun2*sun2;
+
+  float sunSide = az*az*(1.0 - smoothstep(0.0, 0.6, dir.y));
+  vec3 low = mix(vec3(0.97, 0.80, 0.60), vec3(1.00, 0.80, 0.52), sunSide);
+  vec3 mid = vec3(0.78, 0.54, 0.55);
+  float t = smoothstep(-0.1, 0.8, dir.y);
+  sky += mix(mix(low, mid, t), mix(mid, vec3(0.29, 0.28, 0.41), t), t)*w.y;
+  sky += vec3(1.00, 0.80, 0.52)*(sun6*w.y*0.20);
+
+  vec3 ground = ssLottes(vec3(0.442, 0.468, 0.645))*w.x + vec3(0.46, 0.36, 0.38)*w.y + ssLottes(vec3(0.075, 0.092, 0.128))*w.z;
+  sky = mix(sky, ground, smoothstep(0.0, 0.35, -dir.y));
+  sky = clamp(sky, 0.0, 1.0);
+
+  float s8 = sun2*sun2;
+  s8 *= s8;
+  float s32 = s8*s8;
+  s32 *= s32;
+  float band = exp(-abs(dir.y)*5.0);
+  vec3 glow = vec3(1.00, 0.76, 0.50)*((s8*0.45 + s32*0.40 + az*az*band*0.45)*w.y*0.6);
+  sky = vec3_splat(1.0) - (vec3_splat(1.0) - sky)*(vec3_splat(1.0) - clamp(glow, 0.0, 1.0));
+
+  return mix(sky, ssLottes(rainColor), rain*0.80);
+}
+
+vec3 ssSkyBloom(vec3 dir, vec3 sunDir, vec3 moonDir, float rain) {
+  vec3 w = ssTimeWeights(sunDir);
+  float up = (w.x + w.y)*(1.0 - rain);
+  float s = max(dot(dir, sunDir), 0.0);
+  float sunGlow = pow(s, 500.0)*0.35 + pow(s, 70.0)*0.18 + pow(s, 12.0)*0.07;
+  vec3 tint = (vec3(1.00, 0.92, 0.72)*w.x + vec3(1.00, 0.62, 0.32)*w.y)/max(w.x + w.y, 0.001);
+  float night = smoothstep(0.5, 1.0, w.z)*(1.0 - rain);
+  float m = max(dot(dir, moonDir), 0.0);
+  float moonGlow = pow(m, 700.0)*0.30 + pow(m, 90.0)*0.14 + pow(m, 14.0)*0.05;
+  return tint*(sunGlow*up) + vec3(0.92, 0.95, 1.00)*(moonGlow*night);
+}
+
+float ssCloudField(sampler2D cloudMap, vec2 pos) {
+  vec2 g = pos/SS_CLOUD_CELL - vec2_splat(0.5);
+  vec2 i = floor(g);
+  vec2 f = clamp((g - i - vec2_splat(0.5))/SS_CLOUD_CORNER + vec2_splat(0.5), 0.0, 1.0);
+  return texture2DLod(cloudMap, fract((i + f + vec2_splat(0.5))/SS_CLOUD_MAP), 0.0).r;
+}
+
+vec4 ssClouds(sampler2D cloudMap, vec3 rayDir, vec3 cameraPos, highp float time, vec3 sunDir, vec3 behind, float rain, float dither) {
+  float planeY = SS_CLOUD_HEIGHT - cameraPos.y;
+  if (rayDir.y*(planeY + SS_CLOUD_THICKNESS*0.5) <= 0.0) {
+    return vec4_splat(0.0);
+  }
+  highp vec2 origin = mod(cameraPos.xz + vec2(time*SS_CLOUD_SPEED, 0.0), vec2_splat(SS_CLOUD_CELL*SS_CLOUD_MAP));
+  float dy = abs(rayDir.y) < 0.001 ? 0.001 : rayDir.y;
+  float edgeWidth = SS_CLOUD_CORNER*SS_CLOUD_CELL;
+  float alpha = 0.0;
+  float height = 0.0;
+  float rim = 0.0;
+  float dist = 0.0;
+
+  for (int i = 0; i < SS_CLOUD_LAYERS; i++) {
+    float k = (float(i) + dither)/float(SS_CLOUD_LAYERS);
+    float h = dy > 0.0 ? k : 1.0 - k;
+    float t = (planeY + h*SS_CLOUD_THICKNESS)/dy;
+    if (t <= 0.0 || t > SS_CLOUD_DISTANCE) {
+      continue;
+    }
+    float m = 2.0*h - 1.0;
+    float inset = SS_CLOUD_PUFF*(1.0 - sqrt(max(1.0 - m*m, 0.0)));
+    float value = ssCloudField(cloudMap, rayDir.xz*t + origin);
+    float soft = min((0.3 + t*0.002)/edgeWidth, 0.3);
+    float edge = min(0.5 + inset/edgeWidth, 0.95 - soft);
+    float wt = smoothstep(edge - soft, edge + soft, value)*(1.0 - alpha);
+    height += h*wt;
+    rim += clamp((1.0 - value)*2.0, 0.0, 1.0)*wt;
+    dist += t*wt;
+    alpha += wt;
+    if (alpha > 0.98) {
+      break;
+    }
+  }
+  if (alpha <= 0.01) {
+    return vec4_splat(0.0);
+  }
+  height /= alpha;
+  rim /= alpha;
+  dist /= alpha;
+
+  vec3 w = ssTimeWeights(sunDir);
+  vec3 side = vec3(0.890, 0.860, 0.925);
+  vec3 color = mix(vec3(0.640, 0.690, 0.855), side, smoothstep(0.0, 0.6, height));
+  color = mix(color, vec3(0.965, 0.941, 0.965), smoothstep(0.5, 1.0, height));
+  color = mix(color, side, rim*rim*0.6*(1.0 - height));
+  color += vec3(0.07, 0.045, 0.02)*(max(sunDir.y, 0.0)*height);
+  color *= vec3_splat(w.x) + vec3(0.64, 0.47, 0.49)*w.y + vec3(0.13, 0.16, 0.24)*w.z;
+  color = mix(color, color*0.55, rain);
+  float toward = max(dot(rayDir, sunDir), 0.0);
+  color += vec3(0.30, 0.17, 0.09)*(toward*toward*toward*w.y);
+  color = mix(color, behind, 1.0 - exp(-dist/1100.0));
+  alpha *= 1.0 - smoothstep(0.75, 1.0, dist/SS_CLOUD_DISTANCE);
+  return vec4(color, alpha);
+}
+#endif
+
 vec3 nlRenderSky(nl_skycolor skycol, nl_environment env, vec3 viewDir, float t, bool isSkyPlane) {
     vec3 sky;
     viewDir.y=-viewDir.y;
     if (env.end) {
         sky=renderEndSky(skycol.horizon, skycol.zenith, viewDir, t);
     } else {
+#ifdef NL_SOLSTICE_SKY
+        if (!env.underwater) {
+            vec3 ssky = ssSkyGradient(viewDir, env.sunDir, env.rainFactor, env.fogCol);
+            if (isSkyPlane) {
+                ssky += ssSkyBloom(viewDir, env.sunDir, env.moonDir, env.rainFactor);
+            }
+            return ssToLinear(ssky);
+        }
+#endif
         sky=renderOverworldSky(skycol, env, viewDir, isSkyPlane);
 #ifdef NL_UNDERWATER_STREAKS
         // Underwater streaks logic kept intact
