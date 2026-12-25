@@ -12,6 +12,10 @@ $input v_worldPos, v_underwaterRainTimeDay, v_fogColor, v_starRot
   uniform vec4 ViewPositionAndTime;
   uniform vec4 CameraPosition;
 
+  #ifdef NL_SOLSTICE_CLOUDS
+    SAMPLER2D_AUTOREG(s_SolsticeCloudNoise);
+  #endif
+
   #ifdef NL_SKY_BLOCK_CLOUDS
     SAMPLER2D_AUTOREG(s_BlockCloudNoise);
     #ifndef NL_BLOCK_CLOUD_STEPS
@@ -713,6 +717,17 @@ void main() {
       vec3 sdp = vec3(-viewDir.x, viewDir.y, -viewDir.z);
       vec4 cp = PlaneClouds(viewDir, sdp, skycol, env, v_underwaterRainTimeDay.z);
       skyColor = skyColor*(1.0 - cp.a) + cp.rgb;
+    }
+    #endif
+
+    #ifdef NL_SOLSTICE_CLOUDS
+    if (!env.underwater) {
+      vec3 hsun = vec3(-env.sunDir.x, env.sunDir.y, -env.sunDir.z);
+      vec3 flatDir = vec3(-viewDir.x, viewDir.y, -viewDir.z);
+      vec3 behind = ssSkyGradient(flatDir, env.sunDir, env.rainFactor, env.fogCol);
+      float hj = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec4 scl = ssClouds(s_SolsticeCloudNoise, viewDir, CameraPosition.xyz, v_underwaterRainTimeDay.z, hsun, behind, env.rainFactor, hj);
+      skyColor = mix(skyColor, ssToLinear(scl.rgb), scl.a);
     }
     #endif
 
