@@ -47,8 +47,10 @@ void main() {
     wpos.yz = mul(rmat2(tilt), wpos.yz);
     wpos.xz = mul(rmat2(yaw), wpos.xz);
 
+    v_worldPos = wpos.xyz;
     gl_Position = mul(u_viewProj, wpos);
   #else
+    v_worldPos = vec3(0.0, 0.0, 0.0);
     gl_Position = vec4(0.0, 0.0, 0.0, 0.0);
   #endif
 }
