@@ -1,4 +1,4 @@
-$input v_texcoord0
+$input v_texcoord0, v_worldPos
 
 #include <bgfx_shader.sh>
 
