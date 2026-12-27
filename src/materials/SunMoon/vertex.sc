@@ -1,5 +1,5 @@
 $input a_position, a_texcoord0
-$output v_texcoord0
+$output v_texcoord0, v_worldPos
 
 #include <bgfx_shader.sh>
 
